@@ -1,0 +1,32 @@
+{
+  "name": "lean-mech-watch-ts-effect",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "The Lean-proved mechanical watch, in TypeScript with Effect",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:unit": "vitest run test/unit",
+    "test:property": "vitest run test/property",
+    "test:mutation": "stryker run"
+  },
+  "dependencies": {
+    "effect": "^4.2.2"
+  },
+  "devDependencies": {
+    "@effect/vitest": "^4.2.2",
+    "@hegeldev/hegel": "^0.6.11",
+    "@stryker-mutator/core": "^10.2.0",
+    "@stryker-mutator/vitest-runner": "^10.2.0",
+    "@types/node": "^26.6.12",
+    "jsdom": "^31.3.0",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6",
+    "vitest": "^5.1.2"
+  }
+}

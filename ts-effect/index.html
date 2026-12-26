@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Lean-proved watch movement</title>
+    <meta name="claude:search" content="An interactive animation of the simplest mechanical watch: a hand-wound, time-only movement with mainspring, gear train, lever escapement, balance and hands. Point at or tap any of the 15 parts to see its equation, its live position and the Lean 4 theorem that proves how it works. Set the hands to the actual time or any other time, wind it, slow it down or zoom in on the escapement. Drawn as a technical line drawing. Also a horology explainer, gear train simulator, escapement demo.">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+Condensed:wght@500;600&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Serif:ital,wght@1,400;1,500&display=swap" rel="stylesheet">
+    <style>
+        /* Watchmaker's bench drawing: cool paper, materials colour-coded (brass wheels, steel pinions, blued springs, ruby jewels).
+           Layout: drawing on the left stays in view; parts list and the selected part's maths on the right. */
+        :root{
+            --bg:#e9edf0; --panel:#fbfcfd; --ink:#16212b; --muted:#566573; --rule:#cbd3da; --wash:#f0f3f5;
+            --brass:#8a5f0c; --steel:#465a6b; --blue:#1d4f9f; --ruby:#bd1550; --accent:#0a726d; --ok:#1c7a43;
+            --display:"IBM Plex Sans Condensed","Arial Narrow",sans-serif; --body:"IBM Plex Sans",system-ui,sans-serif;
+            --mono:"IBM Plex Mono",ui-monospace,Menlo,monospace; --math:"IBM Plex Serif",Georgia,serif;
+        }
+        @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;
+            --bg:#0e1318; --panel:#151c23; --ink:#e4ebf1; --muted:#8d9cab; --rule:#2b3642; --wash:#1b242d;
+            --brass:#dcae4e; --steel:#a7b7c6; --blue:#72a9ff; --ruby:#ff5e95; --accent:#3fd0c5; --ok:#59c98a;}}
+        :root[data-theme="dark"]{color-scheme:dark;
+            --bg:#0e1318; --panel:#151c23; --ink:#e4ebf1; --muted:#8d9cab; --rule:#2b3642; --wash:#1b242d;
+            --brass:#dcae4e; --steel:#a7b7c6; --blue:#72a9ff; --ruby:#ff5e95; --accent:#3fd0c5; --ok:#59c98a;}
+        *{box-sizing:border-box}
+        html,body{margin:0}
+        body{background:var(--bg);color:var(--ink);font:400 15px/1.5 var(--body);-webkit-text-size-adjust:100%}
+        @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+        button{font:inherit;color:inherit}
+        :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+        .page{max-width:1320px;margin:0 auto;padding:20px 20px 48px;display:flex;flex-direction:column;gap:16px}
+    </style>
+</head>
+<body>
+<div class="page">
+
+    <style>
+        header.top{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:10px 28px}
+        header.top h1{font:600 clamp(22px,4.6vw,30px)/1.12 var(--display);letter-spacing:.005em;margin:0;text-wrap:balance}
+        header.top p{margin:6px 0 0;color:var(--muted);max-width:80ch}
+        .badge{display:inline-flex;align-items:center;gap:6px;font:500 12px/1 var(--mono);color:var(--ok);border:1px solid currentColor;border-radius:3px;padding:4px 7px;white-space:nowrap}
+    </style>
+    <header class="top">
+        <div>
+            <h1>The simplest mechanical watch, proved part by part</h1>
+            <p>A hand-wound, time-only movement with a lever escapement. Point at any part to see its equation and the Lean theorem behind it.</p>
+        </div>
+        <span class="badge" id="leanBadge">✓ 32 theorems checked by Lean 4</span>
+    </header>
+
+    <style>
+        .bar{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;background:var(--panel);border:1px solid var(--rule);border-radius:6px;padding:10px 12px}
+        .grp{display:flex;align-items:center;gap:8px}
+        .grp>span{font:500 12px/1 var(--display);letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+        .seg{display:inline-flex;border:1px solid var(--rule);border-radius:5px;overflow:hidden}
+        .seg button{border:0;background:transparent;padding:7px 11px;cursor:pointer;font:500 13px/1 var(--mono);border-left:1px solid var(--rule)}
+        .seg button:first-child{border-left:0}
+        .seg button[aria-pressed="true"]{background:var(--ink);color:var(--panel)}
+        .btn{border:1px solid var(--ink);background:transparent;border-radius:5px;padding:7px 12px;cursor:pointer;font:500 13px/1 var(--body)}
+        .btn:hover,.seg button:hover{background:var(--wash)}
+        .seg button[aria-pressed="true"]:hover{background:var(--ink)}
+        .btn:disabled{opacity:.45;cursor:default;border-color:var(--rule)}
+        .reads{display:flex;flex-wrap:wrap;gap:6px 22px;margin-left:auto;font-variant-numeric:tabular-nums}
+        .read{display:flex;flex-direction:column;gap:3px;min-width:92px}
+        .read b{font:500 11px/1 var(--display);letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+        .read span{font:500 15px/1.1 var(--mono)}
+        .meter{height:4px;background:var(--rule);border-radius:2px;overflow:hidden;width:120px}
+        .meter i{display:block;height:100%;background:var(--blue);width:50%}
+        .bar input[type=time]{font:500 13px/1 var(--mono);color:var(--ink);background:var(--panel);border:1px solid var(--rule);border-radius:5px;padding:6px 8px;font-variant-numeric:tabular-nums}
+        .bar form{margin:0}
+        .vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+        .msg{flex-basis:100%;margin:0;font-size:13px;color:var(--muted)}
+        .msg:empty{display:none}
+    </style>
+    <div class="bar" role="group" aria-label="Controls">
+        <div class="grp"><span>Speed</span>
+            <div class="seg" id="speedSeg">
+                <button type="button" data-speed="0.02" aria-pressed="false" title="Slow motion: one beat takes ten seconds">1/50×</button>
+                <button type="button" data-speed="1" aria-pressed="true" title="Real time">1×</button>
+                <button type="button" data-speed="60" aria-pressed="false" title="One minute per second">60×</button>
+                <button type="button" data-speed="3600" aria-pressed="false" title="One hour per second">3600×</button>
+            </div>
+        </div>
+        <button type="button" class="btn" id="pauseBtn">Pause</button>
+        <div class="grp"><span>View</span>
+            <div class="seg" id="viewSeg">
+                <button type="button" data-view="whole" aria-pressed="true">Whole movement</button>
+                <button type="button" data-view="esc" aria-pressed="false">Escapement</button>
+            </div>
+        </div>
+        <button type="button" class="btn" id="windBtn" title="Turn the ratchet arbor one turn (60 clicks)">Wind one turn</button>
+        <div class="grp"><span>Set hands</span>
+            <button type="button" class="btn" id="setNow" title="Set the hands to your device's clock">To actual time</button>
+            <form class="grp" id="setForm">
+                <label class="vh" for="setTime">Time to set</label>
+                <input type="time" id="setTime" step="1" value="10:10:00">
+                <button type="submit" class="btn">Set this time</button>
+            </form>
+        </div>
+        <div class="reads" aria-live="off">
+            <div class="read"><b>Hands show</b><span id="rTime">–</span></div>
+            <div class="read"><b>Beats counted, n</b><span id="rBeats">–</span></div>
+            <div class="read"><b>Power reserve</b><span id="rReserve">–</span><div class="meter"><i id="rMeter"></i></div></div>
+        </div>
+        <p class="msg" id="setMsg" role="status"></p>
+    </div>
+
+    <style>
+        .layout{display:grid;grid-template-columns:minmax(0,1.12fr) minmax(0,.88fr);gap:16px;align-items:start}
+        @media (max-width:940px){.layout{grid-template-columns:minmax(0,1fr)}}
+        .stage{position:sticky;top:12px;background:var(--panel);border:1px solid var(--rule);border-radius:6px;overflow:hidden}
+        @media (max-width:940px){.stage{position:relative;top:0}}
+        #mv{display:block;width:100%;height:auto;aspect-ratio:1;max-height:calc(100vh - 40px);touch-action:manipulation;user-select:none;-webkit-user-select:none}
+        .legend{display:flex;flex-wrap:wrap;gap:4px 16px;padding:8px 12px;border-top:1px solid var(--rule);font-size:12px;color:var(--muted)}
+        .legend i{display:inline-block;width:14px;height:0;border-top:2px solid;vertical-align:middle;margin-right:6px}
+        /* drawing */
+        #mv .ln{vector-effect:non-scaling-stroke;stroke-width:1.1;stroke-linejoin:round;stroke-linecap:round}
+        #mv .brass{stroke:var(--brass);fill:var(--brass);fill-opacity:.13}
+        #mv .steel{stroke:var(--steel);fill:var(--steel);fill-opacity:.22}
+        #mv .blue{stroke:var(--blue);fill:var(--blue);fill-opacity:.2}
+        #mv .ruby{stroke:var(--ruby);fill:var(--ruby);fill-opacity:.55}
+        #mv .wire{fill:none}
+        #mv .hand{fill-opacity:.82}
+        #mv .plate{stroke:var(--muted);fill:none}
+        #mv .tick{stroke:var(--muted);vector-effect:non-scaling-stroke;stroke-width:1}
+        #mv .hit{fill:none;stroke:transparent;stroke-width:9;pointer-events:stroke}
+        #mv .solidhit{fill:transparent;stroke:none}
+        #mv [data-part]{cursor:pointer;transition:opacity .18s}
+        #mv.has-hot [data-part]:not(.hot){opacity:.28}
+        #mv .hot .ln{stroke-width:1.9}
+        #mv .hot .brass{fill-opacity:.3} #mv .hot .steel{fill-opacity:.42} #mv .hot .blue{fill-opacity:.4}
+        #mv .sel .ln{stroke-width:1.7}
+        #mv .np{pointer-events:none}
+        .tip{position:absolute;left:0;top:0;pointer-events:none;background:var(--ink);color:var(--panel);border-radius:5px;padding:8px 10px;max-width:270px;font-size:12.5px;line-height:1.35;opacity:0;transition:opacity .12s;z-index:3;box-shadow:0 4px 14px rgba(0,0,0,.25)}
+        .tip.on{opacity:1}
+        .tip b{display:block;font:600 13px/1.2 var(--display);letter-spacing:.02em;margin-bottom:3px}
+        .tip .eq{font-family:var(--math);font-style:italic;font-size:14px;display:block}
+        .tip .now{font-family:var(--mono);font-size:11.5px;opacity:.85;display:block;margin-top:3px;font-variant-numeric:tabular-nums}
+    </style>
+    <div class="layout">
+        <div class="stage" id="stage">
+            <svg id="mv" viewBox="-268 -268 536 536" role="img" aria-label="Animated plan of the watch movement seen from the dial side"></svg>
+            <div class="tip" id="tip" role="status"></div>
+            <div class="legend">
+                <span><i style="color:var(--brass)"></i>brass wheels</span>
+                <span><i style="color:var(--steel)"></i>steel pinions, fork, click</span>
+                <span><i style="color:var(--blue)"></i>blued springs and hands</span>
+                <span><i style="color:var(--ruby)"></i>ruby pallets and impulse pin</span>
+            </div>
+        </div>
+
+        <style>
+            .side{display:flex;flex-direction:column;gap:14px;min-width:0}
+            .card{background:var(--panel);border:1px solid var(--rule);border-radius:6px;padding:14px 16px}
+            .card h2{font:600 12px/1 var(--display);letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:0 0 10px}
+            .parts{display:grid;grid-template-columns:repeat(auto-fill,minmax(168px,1fr));gap:4px 10px;list-style:none;margin:0;padding:0;counter-reset:p}
+            .parts button{counter-increment:p;width:100%;text-align:left;border:0;border-left:3px solid transparent;background:transparent;padding:5px 8px;cursor:pointer;border-radius:0 4px 4px 0;display:flex;gap:8px;align-items:baseline;font-size:14px}
+            .parts button::before{content:counter(p,decimal-leading-zero);font:400 11px/1 var(--mono);color:var(--muted)}
+            .parts button:hover{background:var(--wash)}
+            .parts button[aria-pressed="true"]{border-left-color:var(--accent);background:var(--wash);font-weight:600}
+            .parts .dot{width:8px;height:8px;border-radius:50%;flex:none;align-self:center;margin-left:auto}
+            #detail h3{font:600 24px/1.15 var(--display);margin:0;text-wrap:balance}
+            #detail .spec{font:500 12px/1 var(--mono);color:var(--muted);margin:6px 0 10px}
+            #detail p.role{margin:0 0 14px;max-width:62ch}
+            .sub{font:600 12px/1 var(--display);letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:16px 0 8px;display:flex;align-items:center;gap:10px}
+            .sub::after{content:"";flex:1;border-top:1px solid var(--rule)}
+            .eqs{display:flex;flex-direction:column;gap:6px;margin:0;padding:0;list-style:none}
+            .eqs li{font:italic 400 17px/1.4 var(--math);padding-left:12px;border-left:2px solid var(--rule)}
+            .eqs li small{display:block;font:400 13px/1.4 var(--body);color:var(--muted);font-style:normal}
+            .eqs .n{font-style:normal;font-family:var(--mono);font-size:15px}
+            .live{display:grid;grid-template-columns:max-content 1fr;gap:4px 16px;margin:0;font-variant-numeric:tabular-nums}
+            .live dt{color:var(--muted);font-size:13px}
+            .live dd{margin:0;font:500 13.5px/1.5 var(--mono);min-width:0;overflow-wrap:anywhere}
+            .proof{border:1px solid var(--rule);border-radius:5px;margin-top:8px;overflow:hidden}
+            .proof header{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:6px 10px;background:var(--wash);font:500 12.5px/1.2 var(--mono)}
+            .proof header span{color:var(--ok);white-space:nowrap}
+            pre.lean{margin:0;padding:10px 12px;overflow-x:auto;font:400 12.5px/1.55 var(--mono);tab-size:2;white-space:pre}
+            pre.lean .c{color:var(--muted)} pre.lean .k{color:var(--blue);font-weight:500} pre.lean .t{color:var(--ruby)}
+        </style>
+        <div class="side">
+            <section class="card" aria-label="Parts list">
+                <h2>Parts list, in the order power flows</h2>
+                <ol class="parts" id="parts"></ol>
+            </section>
+            <section class="card" id="detail" aria-live="polite"></section>
+        </div>
+    </div>
+
+    <style>
+        .notes{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px}
+        .notes h2{margin-bottom:8px}
+        .notes ul{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:6px}
+        .notes p{margin:0 0 8px;max-width:64ch}
+        .notes code,.eqs code{font:400 13px var(--mono)}
+        details.src{background:var(--panel);border:1px solid var(--rule);border-radius:6px}
+        details.src summary{cursor:pointer;padding:12px 16px;font:600 14px/1.2 var(--body);display:flex;gap:12px;align-items:center}
+        details.src summary span{font:400 12.5px var(--mono);color:var(--muted)}
+        details.src .copy{margin:0 16px 10px}
+        details.src pre{border-top:1px solid var(--rule);max-height:70vh;overflow:auto}
+    </style>
+    <div class="notes">
+        <section class="card">
+            <h2>How to read the maths</h2>
+            <ul>
+                <li><b>n</b> is the number of beats the train has counted. The balance makes 5 beats per second.</li>
+                <li><b>s</b> is how far the hands have been slipped on the cannon-pinion clutch when setting, in u of hour-hand travel.</li>
+                <li>Angles are whole numbers of <b>u</b>, where 216 000 u = one turn. One u is how far the hour hand moves in one beat.</li>
+                <li>Plus is clockwise as you look at the dial. Each mesh flips the sign.</li>
+                <li>Two meshing gears with <i>a</i> and <i>b</i> teeth obey <code>a·x + b·y = 0</code>. Every gear ratio on this page is that one law.</li>
+            </ul>
+        </section>
+        <section class="card">
+            <h2>What Lean proved</h2>
+            <ul>
+                <li>Every wheel position is forced by the beat count (<code>positions_forced</code>), so the hands turn once per 60 s, 1 h and 12 h.</li>
+                <li>The escape wheel is always held by exactly one pallet and passes half a tooth per beat.</li>
+                <li>The fork follows the impulse pin inside its window and rests on a banking pin outside it.</li>
+                <li>The hairspring law is linear, so the swing is isochronous and conserves energy.</li>
+                <li>The click never lets the spring unwind, and a full wind lasts exactly 42 h.</li>
+                <li>Setting slips only the cannon pinion: any time can be shown, the hands stay in step, and the train is untouched.</li>
+            </ul>
+        </section>
+        <section class="card">
+            <h2>What is drawn but not proved</h2>
+            <ul>
+                <li>The animation takes its tooth counts and rates from the Lean file and keeps positions as exact integers. Tooth outlines are schematic.</li>
+                <li>The escapement is a lever with pointed escape teeth, so all the lift is on the pallet faces. The watch is wound at the ratchet arbor and set by pushing the hands, as with a key. There is no crown or keyless work.</li>
+                <li>Inside one beat, the escape wheel position comes from exact contact geometry between tooth tips and pallet faces, solved numerically. Lean proves the count, not the contact.</li>
+                <li>The balance period <i>T</i> = 2π√(<i>I</i>/<i>k</i>) needs real analysis that Lean core lacks. The 2.5 Hz rate is a design input.</li>
+                <li>Friction, tooth backlash and the ring-down after the spring runs out are idealised.</li>
+            </ul>
+        </section>
+    </div>
+
+    <details class="src">
+        <summary>Full Lean source <span id="srcMeta"></span></summary>
+        <button type="button" class="btn copy" id="copyBtn">Copy Watch.lean</button>
+        <pre class="lean" id="srcPre"></pre>
+    </details>
+
+</div>
+
+<script type="module" src="/src/app/main.ts"></script>
+</body>
+</html>
