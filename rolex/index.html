@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Lean-proved Rolex calibre 3230</title>
+    <meta name="claude:search" content="An interactive animation of the Rolex Oyster Perpetual 36 movement, calibre 3230: a self-winding, time-only movement with centre seconds, a Perpetual rotor with reversing wheels, crown winding and setting works, stop-seconds, a Chronergy lever escapement, a free-sprung balance with Microstella nuts and a Parachrom hairspring. Point at or tap any part to see its equation, its live position and the Lean 4 theorem that proves how it works. Wind it with the crown, wear it to let the rotor wind it, pull the crown to stop the seconds and set the hands, slow it down or zoom in on the escapement. Drawn as a technical line drawing. Also a horology explainer, automatic watch simulator, gear train and escapement demo.">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+Condensed:wght@500;600&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Serif:ital,wght@1,400;1,500&display=swap" rel="stylesheet">
+    <style>
+        /* Watchmaker's bench drawing: cool paper, materials colour-coded (brass wheels, steel pinions and levers, blued springs,
+           ruby jewels, gold timing nuts, nickel-phosphorus escapement). Drawing on the left stays in view; parts list and the
+           selected part's maths on the right. */
+        :root{
+            --bg:#e9edf0; --panel:#fbfcfd; --ink:#16212b; --muted:#566573; --rule:#cbd3da; --wash:#f0f3f5;
+            --brass:#8a5f0c; --steel:#465a6b; --blue:#1d4f9f; --ruby:#bd1550; --gold:#a8760a; --nip:#6a4a8c; --accent:#0a726d; --ok:#1c7a43;
+            --display:"IBM Plex Sans Condensed","Arial Narrow",sans-serif; --body:"IBM Plex Sans",system-ui,sans-serif;
+            --mono:"IBM Plex Mono",ui-monospace,Menlo,monospace; --math:"IBM Plex Serif",Georgia,serif;
+        }
+        @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;
+            --bg:#0e1318; --panel:#151c23; --ink:#e4ebf1; --muted:#8d9cab; --rule:#2b3642; --wash:#1b242d;
+            --brass:#dcae4e; --steel:#a7b7c6; --blue:#72a9ff; --ruby:#ff5e95; --gold:#ffd166; --nip:#c3a3ea; --accent:#3fd0c5; --ok:#59c98a;}}
+        :root[data-theme="dark"]{color-scheme:dark;
+            --bg:#0e1318; --panel:#151c23; --ink:#e4ebf1; --muted:#8d9cab; --rule:#2b3642; --wash:#1b242d;
+            --brass:#dcae4e; --steel:#a7b7c6; --blue:#72a9ff; --ruby:#ff5e95; --gold:#ffd166; --nip:#c3a3ea; --accent:#3fd0c5; --ok:#59c98a;}
+        *{box-sizing:border-box}
+        html,body{margin:0}
+        body{background:var(--bg);color:var(--ink);font:400 15px/1.5 var(--body);-webkit-text-size-adjust:100%}
+        @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+        button{font:inherit;color:inherit}
+        a{color:var(--accent)}
+        :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+        .page{max-width:1320px;margin:0 auto;padding:20px 20px 48px;display:flex;flex-direction:column;gap:16px}
+    </style>
+</head>
+<body>
+<div class="page">
+
+    <style>
+        header.top{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:10px 28px}
+        header.top h1{font:600 clamp(22px,4.6vw,30px)/1.12 var(--display);letter-spacing:.005em;margin:0;text-wrap:balance}
+        header.top p{margin:6px 0 0;color:var(--muted);max-width:86ch}
+        .badge{display:inline-flex;align-items:center;gap:6px;font:500 12px/1 var(--mono);color:var(--ok);border:1px solid currentColor;border-radius:3px;padding:4px 7px;white-space:nowrap}
+    </style>
+    <header class="top">
+        <div>
+            <h1>A Rolex movement, calibre 3230, proved part by part</h1>
+            <p>The self-winding, time-only movement of the Oyster Perpetual 36: rotor, crown, mainspring, train, Chronergy escapement, balance and hands. Point at any part to see its equation and the Lean theorem behind it.</p>
+        </div>
+        <span class="badge" id="leanBadge">✓ theorems checked by Lean 4</span>
+    </header>
+
+    <style>
+        .bar{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;background:var(--panel);border:1px solid var(--rule);border-radius:6px;padding:10px 12px}
+        .grp{display:flex;flex-wrap:wrap;align-items:center;gap:8px;min-width:0}
+        .grp>span{font:500 12px/1 var(--display);letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+        .seg{display:inline-flex;flex-wrap:wrap;max-width:100%;border:1px solid var(--rule);border-radius:5px;overflow:hidden}
+        .seg button{border:0;background:transparent;padding:7px 11px;cursor:pointer;font:500 13px/1 var(--mono);border-left:1px solid var(--rule)}
+        .seg button:first-child{border-left:0}
+        .seg button[aria-pressed="true"]{background:var(--ink);color:var(--panel)}
+        .btn{border:1px solid var(--ink);background:transparent;border-radius:5px;padding:7px 12px;cursor:pointer;font:500 13px/1 var(--body)}
+        .btn:hover,.seg button:hover{background:var(--wash)}
+        .seg button[aria-pressed="true"]:hover{background:var(--ink)}
+        .btn:disabled{opacity:.45;cursor:default;border-color:var(--rule)}
+        .btn[aria-pressed="true"]{background:var(--ink);color:var(--panel)}
+        .reads{display:flex;flex-wrap:wrap;gap:6px 22px;margin-left:auto;font-variant-numeric:tabular-nums}
+        .read{display:flex;flex-direction:column;gap:3px;min-width:92px}
+        .read b{font:500 11px/1 var(--display);letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+        .read span{font:500 15px/1.1 var(--mono)}
+        .meter{height:4px;background:var(--rule);border-radius:2px;overflow:hidden;width:120px}
+        .meter i{display:block;height:100%;background:var(--blue);width:50%}
+        .bar input[type=time]{font:500 13px/1 var(--mono);color:var(--ink);background:var(--panel);border:1px solid var(--rule);border-radius:5px;padding:6px 8px;font-variant-numeric:tabular-nums}
+        .bar form{margin:0}
+        .vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+        .msg{flex-basis:100%;margin:0;font-size:13px;color:var(--muted)}
+        .msg:empty{display:none}
+    </style>
+    <div class="bar" role="group" aria-label="Controls">
+        <div class="grp"><span>Speed</span>
+            <div class="seg" id="speedSeg">
+                <button type="button" data-speed="0.0125" aria-pressed="false" title="Slow motion: one beat takes ten seconds">1/80×</button>
+                <button type="button" data-speed="1" aria-pressed="true" title="Real time">1×</button>
+                <button type="button" data-speed="60" aria-pressed="false" title="One minute per second">60×</button>
+                <button type="button" data-speed="3600" aria-pressed="false" title="One hour per second">3600×</button>
+            </div>
+        </div>
+        <button type="button" class="btn" id="pauseBtn">Pause</button>
+        <div class="grp"><span>View</span>
+            <div class="seg" id="viewSeg">
+                <button type="button" data-view="whole" aria-pressed="true">Whole movement</button>
+                <button type="button" data-view="train" aria-pressed="false">Going train</button>
+                <button type="button" data-view="esc" aria-pressed="false">Escapement</button>
+                <button type="button" data-view="keyless" aria-pressed="false">Crown works</button>
+                <button type="button" data-view="auto" aria-pressed="false">Self-winding</button>
+            </div>
+        </div>
+        <div class="grp"><span>Crown</span>
+            <div class="seg" id="crownSeg">
+                <button type="button" data-crown="0" aria-pressed="true" title="Screwed down against the case: the crown cannot turn the stem">Screwed down</button>
+                <button type="button" data-crown="1" aria-pressed="false" title="Unscrewed: turning the crown clockwise winds the mainspring">Winding</button>
+                <button type="button" data-crown="2" aria-pressed="false" title="Pulled out: the balance is stopped and the crown turns the hands">Setting</button>
+            </div>
+            <button type="button" class="btn" id="windBtn" title="Unscrew the crown if needed and turn it clockwise five turns">Wind 5 turns</button>
+        </div>
+        <div class="grp"><span>Rotor</span>
+            <button type="button" class="btn" id="wearBtn" aria-pressed="false" title="Swing the watch as on a walking wrist, so the rotor winds the mainspring">On the wrist</button>
+        </div>
+        <div class="grp"><span>Set hands</span>
+            <button type="button" class="btn" id="setNow" title="Pull the crown, set the hands to your device's clock, push it back">To actual time</button>
+            <form class="grp" id="setForm">
+                <label class="vh" for="setTime">Time to set</label>
+                <input type="time" id="setTime" step="1" value="10:10:00">
+                <button type="submit" class="btn">Set this time</button>
+            </form>
+        </div>
+        <div class="reads" aria-live="off">
+            <div class="read"><b>Hands show</b><span id="rTime">–</span></div>
+            <div class="read"><b>Beats counted, n</b><span id="rBeats">–</span></div>
+            <div class="read"><b>Power reserve</b><span id="rReserve">–</span><div class="meter"><i id="rMeter"></i></div></div>
+        </div>
+        <p class="msg" id="setMsg" role="status"></p>
+    </div>
+
+    <style>
+        .layout{display:grid;grid-template-columns:minmax(0,1.12fr) minmax(0,.88fr);gap:16px;align-items:start}
+        @media (max-width:940px){.layout{grid-template-columns:minmax(0,1fr)}}
+        .stage{position:sticky;top:12px;background:var(--panel);border:1px solid var(--rule);border-radius:6px;overflow:hidden}
+        @media (max-width:940px){.stage{position:relative;top:0}}
+        #mv{display:block;width:100%;height:auto;aspect-ratio:574/536;max-height:calc(100vh - 40px);touch-action:manipulation;user-select:none;-webkit-user-select:none}
+        .legend{display:flex;flex-wrap:wrap;gap:4px 16px;padding:8px 12px;border-top:1px solid var(--rule);font-size:12px;color:var(--muted)}
+        .legend i{display:inline-block;width:14px;height:0;border-top:2px solid;vertical-align:middle;margin-right:6px}
+        /* drawing */
+        #mv .ln{vector-effect:non-scaling-stroke;stroke-width:1.1;stroke-linejoin:round;stroke-linecap:round}
+        #mv .brass{stroke:var(--brass);fill:var(--brass);fill-opacity:.13}
+        #mv .steel{stroke:var(--steel);fill:var(--steel);fill-opacity:.22}
+        #mv .blue{stroke:var(--blue);fill:var(--blue);fill-opacity:.2}
+        #mv .ruby{stroke:var(--ruby);fill:var(--ruby);fill-opacity:.55}
+        #mv .gold{stroke:var(--gold);fill:var(--gold);fill-opacity:.5}
+        #mv .nip{stroke:var(--nip);fill:var(--nip);fill-opacity:.2}
+        #mv .wire{fill:none}
+        #mv .faint{fill-opacity:.05}
+        #mv .hand{fill-opacity:.82}
+        #mv .plate{stroke:var(--muted);fill:none}
+        #mv .tick{stroke:var(--muted);vector-effect:non-scaling-stroke;stroke-width:1}
+        #mv .hit{fill:none;stroke:transparent;stroke-width:9;pointer-events:stroke}
+        #mv .solidhit{fill:transparent;stroke:none}
+        #mv [data-part]{cursor:pointer;transition:opacity .18s}
+        #mv [data-part].dim{opacity:.13}
+        #mv.has-hot [data-part]:not(.hot){opacity:.2}
+        #mv.has-hot [data-part].dim:not(.hot){opacity:.1}
+        #mv .hot .ln{stroke-width:1.9}
+        #mv .hot .brass{fill-opacity:.3} #mv .hot .steel{fill-opacity:.42} #mv .hot .blue{fill-opacity:.4} #mv .hot .nip{fill-opacity:.4}
+        #mv .sel .ln{stroke-width:1.7}
+        #mv .np{pointer-events:none}
+        .tip{position:absolute;left:0;top:0;pointer-events:none;background:var(--ink);color:var(--panel);border-radius:5px;padding:8px 10px;max-width:270px;font-size:12.5px;line-height:1.35;opacity:0;transition:opacity .12s;z-index:3;box-shadow:0 4px 14px rgba(0,0,0,.25)}
+        .tip.on{opacity:1}
+        .tip b{display:block;font:600 13px/1.2 var(--display);letter-spacing:.02em;margin-bottom:3px}
+        .tip .eq{font-family:var(--math);font-style:italic;font-size:14px;display:block}
+        .tip .now{font-family:var(--mono);font-size:11.5px;opacity:.85;display:block;margin-top:3px;font-variant-numeric:tabular-nums}
+    </style>
+    <div class="layout">
+        <div class="stage" id="stage">
+            <svg id="mv" viewBox="-268 -268 574 536" role="img" aria-label="Animated plan of the watch movement seen from the dial side, with the crown at three o'clock"></svg>
+            <div class="tip" id="tip" role="status"></div>
+            <div class="legend">
+                <span><i style="color:var(--brass)"></i>brass wheels</span>
+                <span><i style="color:var(--steel)"></i>steel pinions, levers, rotor</span>
+                <span><i style="color:var(--blue)"></i>springs and hands</span>
+                <span><i style="color:var(--nip)"></i>nickel-phosphorus escapement</span>
+                <span><i style="color:var(--ruby)"></i>ruby pallets and impulse pin</span>
+                <span><i style="color:var(--gold)"></i>gold Microstella nuts</span>
+            </div>
+        </div>
+
+        <style>
+            .side{display:flex;flex-direction:column;gap:14px;min-width:0}
+            .card{background:var(--panel);border:1px solid var(--rule);border-radius:6px;padding:14px 16px}
+            .card h2{font:600 12px/1 var(--display);letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:0 0 10px}
+            .parts{display:grid;grid-template-columns:repeat(auto-fill,minmax(168px,1fr));gap:4px 10px;list-style:none;margin:0;padding:0;counter-reset:p}
+            .parts button{counter-increment:p;width:100%;text-align:left;border:0;border-left:3px solid transparent;background:transparent;padding:5px 8px;cursor:pointer;border-radius:0 4px 4px 0;display:flex;gap:8px;align-items:baseline;font-size:14px}
+            .parts button::before{content:counter(p,decimal-leading-zero);font:400 11px/1 var(--mono);color:var(--muted)}
+            .parts button:hover{background:var(--wash)}
+            .parts button[aria-pressed="true"]{border-left-color:var(--accent);background:var(--wash);font-weight:600}
+            .parts .dot{width:8px;height:8px;border-radius:50%;flex:none;align-self:center;margin-left:auto}
+            .parts .nm{min-width:0}
+            .parts .nm small{display:block;font:400 11px/1.35 var(--mono);color:var(--muted);font-variant-numeric:tabular-nums}
+            .parts .nm small i{font-style:italic}
+            .pnnote{margin:10px 0 0;font-size:12.5px;color:var(--muted);max-width:70ch}
+            .pnnote i,.pn .cf{font-style:italic}
+            .pn{display:grid;grid-template-columns:max-content 1fr;gap:3px 16px;margin:0}
+            .pn dt{font:500 13.5px/1.5 var(--mono);font-variant-numeric:tabular-nums}
+            .pn dt.cf{color:var(--muted);font-weight:400}
+            .pn dd{margin:0;font-size:13.5px}
+            .pn dd span{color:var(--muted);font-size:12.5px;display:block}
+            #detail h3{font:600 24px/1.15 var(--display);margin:0;text-wrap:balance}
+            #detail .spec{font:500 12px/1.3 var(--mono);color:var(--muted);margin:6px 0 10px}
+            #detail p.role{margin:0 0 14px;max-width:62ch}
+            #detail p.srcnote{margin:-6px 0 14px;max-width:62ch;font-size:13px;color:var(--muted)}
+            .sub{font:600 12px/1 var(--display);letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:16px 0 8px;display:flex;align-items:center;gap:10px}
+            .sub::after{content:"";flex:1;border-top:1px solid var(--rule)}
+            .eqs{display:flex;flex-direction:column;gap:6px;margin:0;padding:0;list-style:none}
+            .eqs li{font:italic 400 17px/1.4 var(--math);padding-left:12px;border-left:2px solid var(--rule)}
+            .eqs li small{display:block;font:400 13px/1.4 var(--body);color:var(--muted);font-style:normal}
+            .eqs .n{font-style:normal;font-family:var(--mono);font-size:15px}
+            .live{display:grid;grid-template-columns:max-content 1fr;gap:4px 16px;margin:0;font-variant-numeric:tabular-nums}
+            .live dt{color:var(--muted);font-size:13px}
+            .live dd{margin:0;font:500 13.5px/1.5 var(--mono);min-width:0;overflow-wrap:anywhere}
+            .proof{border:1px solid var(--rule);border-radius:5px;margin-top:8px;overflow:hidden}
+            .proof header{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:6px 10px;background:var(--wash);font:500 12.5px/1.2 var(--mono)}
+            .proof header span{color:var(--ok);white-space:nowrap}
+            pre.lean{margin:0;padding:10px 12px;overflow-x:auto;font:400 12.5px/1.55 var(--mono);tab-size:2;white-space:pre}
+            pre.lean .c{color:var(--muted)} pre.lean .k{color:var(--blue);font-weight:500} pre.lean .t{color:var(--ruby)}
+        </style>
+        <div class="side">
+            <section class="card" aria-label="Parts list">
+                <h2>Parts list, in the order power flows</h2>
+                <ol class="parts" id="parts"></ol>
+                <p class="pnnote">Numbers starting 3230 or 3235 are the part numbers listed for calibre 3230 (some parts are shared with the 3235). <i>cf. 3135-…</i> is the same part in Rolex’s document for the predecessor, calibre 3135. It shows where the part sits in Rolex’s numbering. Do not order a 3230 part by it.</p>
+            </section>
+            <section class="card" id="detail" aria-live="polite"></section>
+        </div>
+    </div>
+
+    <style>
+        .notes{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px}
+        .notes h2{margin-bottom:8px}
+        .notes ul{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:6px}
+        .notes p{margin:0 0 8px;max-width:64ch}
+        .notes code,.eqs code{font:400 13px var(--mono)}
+        details.src{background:var(--panel);border:1px solid var(--rule);border-radius:6px}
+        details.src summary{cursor:pointer;padding:12px 16px;font:600 14px/1.2 var(--body);display:flex;gap:12px;align-items:center}
+        details.src summary span{font:400 12.5px var(--mono);color:var(--muted)}
+        details.src .copy{margin:0 16px 10px}
+        details.src pre{border-top:1px solid var(--rule);max-height:70vh;overflow:auto}
+    </style>
+    <div class="notes" id="notes">
+        <section class="card">
+            <h2>How to read the maths</h2>
+            <ul>
+                <li><b>n</b> is the number of beats the train has counted. The balance makes 8 beats per second, 28 800 an hour.</li>
+                <li><b>s</b> is how far the hands have been slipped on the cannon-pinion clutch when setting, in u of hour-hand travel.</li>
+                <li>Angles are whole numbers of <b>u</b>, where 16 934 400 u = one turn. The unit is chosen so that every wheel moves a whole number of u per beat: the hour hand moves 49 u, the escape wheel 423 360 u.</li>
+                <li>Plus is clockwise as you look at the dial. Each mesh flips the sign.</li>
+                <li>Two meshing gears with <i>a</i> and <i>b</i> teeth obey <code>a·x + b·y = 0</code>. Every gear ratio on this page is that one law.</li>
+            </ul>
+        </section>
+        <section class="card">
+            <h2>What Lean proved</h2>
+            <ul>
+                <li>Every wheel position is forced by the beat count (<code>positions_forced</code>), so the hands turn once per 60 s, 1 h and 12 h.</li>
+                <li>The rotor winds whichever way it swings and can never unwind: the two reversing wheels turn it into one direction (<code>reversers_rectify</code>).</li>
+                <li>The crown winds only when unscrewed and only clockwise. 40 turns fill a run-down spring.</li>
+                <li>The bridle never stores more than a full spring and never loses what fits, and a full spring runs the watch exactly 70 h.</li>
+                <li>The escape wheel is held by exactly one pallet and passes half a tooth per beat. The fork follows the impulse pin, then rests on a banking.</li>
+                <li>The hairspring law is linear, so the swing is isochronous. Less inertia on the rim means a faster rate.</li>
+                <li>With the crown pulled, no beat is counted. Setting slips only the cannon pinion: any time can be shown and the hands stay in step.</li>
+            </ul>
+        </section>
+        <section class="card">
+            <h2>What is from Rolex and what is reconstructed</h2>
+            <ul>
+                <li><b>From Rolex</b> (<a href="https://www.rolex.com/watches/oyster-perpetual" rel="noopener">product pages</a> and user guide): 28 800 beats per hour, about 70 hours of reserve, −2/+2 seconds a day, centre seconds with stop-seconds, self-winding in both directions, the three crown positions, the Chronergy escapement in nickel-phosphorus, the Parachrom hairspring and Microstella nuts.</li>
+                <li><b>From Rolex’s patent</b> (<a href="https://patents.google.com/patent/EP2336832A2/en" rel="noopener">EP 2 336 832</a>): a 20-tooth escape wheel, thin pallets, impulse shared between tooth and pallet.</li>
+                <li><b>From Rolex’s technical information for calibre 3135</b>, the predecessor: which wheel sits where, the part names and the order of the winding and setting works. The 3230 is assumed to keep this layout.</li>
+                <li><b>Reconstructed:</b> every tooth count except the escape wheel’s. Rolex does not publish them. The counts here are chosen to give the published rates and an estimated barrel ratio of 98 : 16. The proofs hold for these counts.</li>
+                <li><b>Assumed:</b> that the barrel drives the minute pinion directly, and how a walking wrist swings the rotor.</li>
+                <li>This page is an independent study. It is not affiliated with or endorsed by Rolex.</li>
+            </ul>
+        </section>
+        <section class="card">
+            <h2>What is drawn but not proved</h2>
+            <ul>
+                <li>The animation takes its tooth counts and rates from the Lean file and keeps positions as exact integers. Tooth outlines, levers, yokes and the layout on the plate are schematic.</li>
+                <li>Inside one beat, the escape wheel position comes from contact geometry between the club teeth and the pallet stones, solved numerically. Lean proves the count, not the contact.</li>
+                <li>The stem, winding pinion and sliding pinion are shown from the side, since they turn about the stem. The hairspring is drawn flat, without its overcoil.</li>
+                <li>The balance period <i>T</i> = 2π√(<i>I</i>/<i>k</i>) needs real analysis that Lean core lacks. The 4 Hz rate is a design input.</li>
+                <li>Friction, backlash, the fall of amplitude as the spring runs down, and the ring-down after it runs out are idealised.</li>
+            </ul>
+        </section>
+    </div>
+
+    <details class="src">
+        <summary>Full Lean source <span id="srcMeta"></span></summary>
+        <button type="button" class="btn copy" id="copyBtn">Copy rolex.lean</button>
+        <pre class="lean" id="srcPre"></pre>
+    </details>
+
+</div>
+<script src="proofs.js"></script>
+<script src="model.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
